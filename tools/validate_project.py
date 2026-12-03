@@ -92,6 +92,10 @@ for required_tuning in (
         errors.append(f"Low-end performance setting missing: {required_tuning}")
 if 'preload("res://assets/material_icons.svg")' not in main:
     errors.append("Material pixel-art icon atlas is not loaded by the HUD")
+if 'preload("res://assets/sprites/generated_pack/ice_biome_atlas_128.png")' not in main:
+    errors.append("Generated ice biome atlas is not used by the HUD")
+if 'preload("res://assets/sprites/generated_pack/lava_biome_atlas_128.png")' not in main:
+    errors.append("Generated lava biome atlas is not used by the HUD")
 
 atlas_dir = ROOT / "assets/sprites/generated_pack"
 for atlas in ("ice_biome_atlas_128.png", "lava_biome_atlas_128.png"):

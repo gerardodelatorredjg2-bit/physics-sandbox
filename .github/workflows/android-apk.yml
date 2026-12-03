@@ -88,11 +88,3 @@ jobs:
           path: build/PhysicsSandbox-universal.apk
           if-no-files-found: error
           retention-days: 14
-
-      - name: Upload retained sprite atlases for inspection
-        uses: actions/upload-artifact@v4
-        with:
-          name: PhysicsSandbox-source-atlases
-          path: assets/sprites/generated_pack/*.png
-          if-no-files-found: error
-          retention-days: 3

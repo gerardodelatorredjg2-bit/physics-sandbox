@@ -6,6 +6,7 @@ Implemented:
 - Reduced full-texture refresh from 15 Hz to 8 Hz.
 - Added 2x2 per-material pixel-art texture patterns to the low-resolution world texture.
 - Added a compact 10-icon pixel-art atlas for the material HUD.
+- Wired the existing 128x128 generated ice and lava biome sprite atlases into the HIELO and LAVA HUD buttons.
 - Kept landscape orientation, GL Compatibility, 30 FPS cap, ETC2/ASTC Android texture import, and ARMv7 + ARM64 export.
 
 Performance note:
@@ -13,4 +14,4 @@ Performance note:
 
 Known limits:
 - No numerical thermal solver, fracture model, rigid-body coupling, save/load, or audio.
-- The retained ice/lava biome atlases remain included; the HUD now uses a separate lightweight icon atlas.
+- The ice/lava biome atlases are actively used by the HIELO/LAVA buttons; the remaining tool icons use the compact lightweight SVG atlas.

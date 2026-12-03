@@ -2,6 +2,8 @@ extends Node2D
 
 const WORLD_SCRIPT = preload("res://scripts/granular_world.gd")
 const MATERIAL_ICON_ATLAS: Texture2D = preload("res://assets/material_icons.svg")
+const ICE_BIOME_ATLAS: Texture2D = preload("res://assets/sprites/generated_pack/ice_biome_atlas_128.png")
+const LAVA_BIOME_ATLAS: Texture2D = preload("res://assets/sprites/generated_pack/lava_biome_atlas_128.png")
 
 const MATERIAL_ERASE: int = 0
 const MATERIAL_SAND: int = 1
@@ -153,8 +155,16 @@ func _build_hud() -> void:
 func _make_material_button(caption: String, material: int, tint: Color) -> Button:
 	var button := _make_button(caption, 58, 58)
 	var icon := AtlasTexture.new()
-	icon.atlas = MATERIAL_ICON_ATLAS
-	icon.region = Rect2(Vector2(float(material * 16), 0.0), Vector2(16.0, 16.0))
+	# Reuse the generated biome sprites for the ice and lava tools.
+	if material == MATERIAL_ICE:
+		icon.atlas = ICE_BIOME_ATLAS
+		icon.region = Rect2(Vector2(96.0, 0.0), Vector2(16.0, 16.0))
+	elif material == MATERIAL_LAVA:
+		icon.atlas = LAVA_BIOME_ATLAS
+		icon.region = Rect2(Vector2(32.0, 0.0), Vector2(16.0, 16.0))
+	else:
+		icon.atlas = MATERIAL_ICON_ATLAS
+		icon.region = Rect2(Vector2(float(material * 16), 0.0), Vector2(16.0, 16.0))
 	button.icon = icon
 	button.icon_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	button.expand_icon = false

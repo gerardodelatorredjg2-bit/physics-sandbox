@@ -26,7 +26,7 @@ Laboratorio 2D de partículas y materiales para Android y escritorio. Godot 4, c
 - Textura actualizada a 8 veces por segundo.
 - Renderizado de la cuadrícula a doble resolución interna con patrones pixel art de 2 × 2 por material.
 - Límite de 30 FPS y GL Compatibility.
-- HUD con atlas de 10 iconos pixel art, sin animaciones pesadas.
+- HUD con atlas de 10 iconos pixel art, sin animaciones pesadas. Los botones HIELO y LAVA reutilizan sprites reales de los dos atlas de bioma 128×128 ya existentes; los otros materiales usan el atlas SVG ligero.
 
 El objetivo es reducir considerablemente la carga en teléfonos modestos; el rendimiento real debe confirmarse en el dispositivo. No se ha ejecutado una medición de FPS en el J7 Prime.
 
