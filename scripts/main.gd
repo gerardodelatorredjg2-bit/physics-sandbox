@@ -26,8 +26,16 @@ func _ready() -> void:
 	Engine.max_fps = 30
 	_world = WORLD_SCRIPT.new() as GranularWorld
 	add_child(_world)
+	_layout_world()
+	get_viewport().size_changed.connect(_layout_world)
 	_world.stats_changed.connect(_on_stats_changed)
 	_build_hud()
+
+func _layout_world() -> void:
+	if not is_instance_valid(_world):
+		return
+	var view_width: float = get_viewport_rect().size.x
+	_world.position = Vector2(maxf(0.0, (view_width - 960.0) * 0.5), 64.0)
 
 func _unhandled_input(event: InputEvent) -> void:
 	if event is InputEventScreenTouch and event.pressed:

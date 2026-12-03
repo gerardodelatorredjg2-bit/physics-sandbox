@@ -1,6 +1,6 @@
 # Physics Sandbox 0.2
 
-Laboratorio 2D de partículas y materiales para Android y escritorio. Hecho con Godot 4 y GDScript, pensado primero para teléfonos en horizontal.
+Laboratorio 2D de partículas y materiales para Android y escritorio. Hecho con Godot 4 y GDScript, pensado primero para teléfonos en horizontal. El mundo queda centrado y se adapta a pantallas panorámicas.
 
 ## Cómo jugar
 
@@ -23,7 +23,7 @@ La simulación es una cuadrícula celular, no un conjunto de sprites moviéndose
 
 ## Rendimiento móvil
 
-- Cuadrícula de 192 × 88 celdas (16.896 celdas).
+- Cuadrícula de 192 × 74 celdas (14.208 celdas).
 - Máximo de 20 pasos de simulación por segundo.
 - Máximo de 15 actualizaciones de textura por segundo.
 - Textura RGBA actualizada en bloque en lugar de miles de llamadas individuales a set_pixel.

@@ -12,6 +12,12 @@ REQUIRED = [
     "scripts/granular_world.gd",
     "export_presets.cfg",
     "assets/app_icon.svg",
+    "assets/sprites/generated_pack/terrain_atlas_128.png",
+    "assets/sprites/generated_pack/ice_biome_atlas_128.png",
+    "assets/sprites/generated_pack/lava_biome_atlas_128.png",
+    "assets/sprites/generated_pack/physics_objects_atlas_128.png",
+    "assets/sprites/generated_pack/mechanisms_explosives_atlas_128.png",
+    "assets/sprites/generated_pack/materials_tools_atlas_128.png",
 ]
 errors: list[str] = []
 
@@ -35,12 +41,21 @@ for abi in ("architectures/armeabi-v7a=true", "architectures/arm64-v8a=true"):
 for method in ("paint_screen", "reset_world", "_simulate_step", "_step_granular", "_step_liquid"):
     if not re.search(rf"\bfunc\s+{re.escape(method)}\s*\(", world):
         errors.append(f"Granular simulation is missing {method}()")
-for method in ("_build_hud", "_paint", "_toggle_pause", "_reset"):
+for method in ("_build_hud", "_paint", "_toggle_pause", "_reset", "_layout_world"):
     if not re.search(rf"\bfunc\s+{re.escape(method)}\s*\(", main):
         errors.append(f"Main controller is missing {method}()")
 
+if 'window/handheld/orientation=0' not in project:
+    errors.append("Landscape orientation is not enabled")
+if 'window/stretch/aspect="expand"' not in project:
+    errors.append("Panoramic landscape expansion is not enabled")
+if "const GRID_H: int = 74" not in world or "const SIM_HZ: float = 20.0" not in world:
+    errors.append("Low-end simulation grid/rate is not configured")
+if "const RENDER_HZ: float = 15.0" not in world:
+    errors.append("Low-end rendering cadence is not configured")
+
 atlas_dir = ROOT / "assets/sprites/generated_pack"
-for atlas in ("ice_biome_atlas_128.png", "lava_biome_atlas_128.png"):
+for atlas in ("terrain_atlas_128.png", "ice_biome_atlas_128.png", "lava_biome_atlas_128.png", "physics_objects_atlas_128.png", "mechanisms_explosives_atlas_128.png", "materials_tools_atlas_128.png"):
     if not (atlas_dir / atlas).is_file():
         errors.append(f"Missing sprite atlas: assets/sprites/generated_pack/{atlas}")
 

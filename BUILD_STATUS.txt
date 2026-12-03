@@ -4,7 +4,7 @@ Implemented:
 - Forced landscape display with a 960x540 reference viewport.
 - Touch HUD: sand, soil, water, stone, wood, ice, lava, fire, bomb and eraser.
 - Cellular sand/soil piles, water/lava movement, water-lava rock reaction, ice melting, ignition, rising fire/smoke and timed chain-reactive explosions.
-- Low-end tuning: 192x88 grid, 20 Hz simulation ceiling, 15 Hz texture refresh, packed RGBA upload, 30 FPS cap, GL Compatibility rendering.
+- Low-end tuning: 192x74 grid, 20 Hz simulation ceiling, 15 Hz texture refresh, packed RGBA upload, 30 FPS cap, GL Compatibility rendering.
 
 Validation:
 - The prior repository structure check passed.

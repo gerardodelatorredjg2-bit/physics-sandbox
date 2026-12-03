@@ -3,9 +3,9 @@ class_name GranularWorld
 
 signal stats_changed(total_particles: int, water_particles: int)
 
-# 16,896 simulation cells: a deliberate compromise for older Android phones.
+# 14,208 simulation cells: a deliberate compromise for older Android phones.
 const GRID_W: int = 192
-const GRID_H: int = 88
+const GRID_H: int = 74
 const CELL_PIXELS: int = 5
 const SIM_HZ: float = 20.0
 const RENDER_HZ: float = 15.0

@@ -1,11 +1,11 @@
 # Physics Sandbox — sprite atlases
 
-Esta primera subida al repositorio incluye los atlas de bioma helado y bioma volcánico. El paquete de arte más amplio también contiene terreno, objetos físicos, mecanismos/explosivos y materiales/herramientas, que se incorporarán cuando se integren en el HUD y los objetos interactivos.
+Six 128×128 pixel-art atlases are included:
+- terrain_atlas_128.png — terrain and ground variation.
+- ice_biome_atlas_128.png — frozen biome details.
+- lava_biome_atlas_128.png — volcanic biome details.
+- physics_objects_atlas_128.png — props and physical objects.
+- mechanisms_explosives_atlas_128.png — mechanisms and explosive props.
+- materials_tools_atlas_128.png — material symbols, tools and effects.
 
-## Formato
-
-- Cada atlas principal tiene 128×128 px.
-- La cuadrícula está pensada para 8×8 celdas de 16×16 px.
-- Los sprites son recursos visuales estáticos; no implementan física por sí solos.
-
-La simulación inicial dibuja arena, tierra, agua y lava mediante píxeles generados en tiempo real.
+These are static visual assets; physics lives in GDScript. The live particle renderer deliberately uses one low-resolution RGBA texture for performance. The atlases are ready for future tool icons and interactive object art.
