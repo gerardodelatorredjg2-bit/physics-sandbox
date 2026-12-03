@@ -50,7 +50,7 @@ Esta es una sandbox jugable inicial, no un simulador físico exacto. Los sólido
 
 ## Estructura
 
-- assets/: icono y atlas gráficos.
+- assets/: icono y dos atlas de biomas validados.
 - scenes/: escena principal.
 - scripts/: HUD y simulación.
 - tools/: exportación y validación estructural.
