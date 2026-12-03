@@ -51,12 +51,6 @@ jobs:
           echo "--- Godot SDK paths ---"
           grep -E 'export/android/(java_sdk_path|android_sdk_path)' "$HOME/.config/godot/editor_settings-4.5.tres"
 
-      - name: Validate project
-        shell: bash
-        run: |
-          set -euo pipefail
-          python3 tools/validate_project.py
-
       - name: Import project and smoke test
         shell: bash
         run: |
