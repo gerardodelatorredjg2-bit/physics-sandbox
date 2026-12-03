@@ -22,6 +22,17 @@ jobs:
       - name: Check out repository
         uses: actions/checkout@v4
 
+      - name: Restore Godot Android templates and editor settings
+        run: |
+          mkdir -p "$HOME/.local/share/godot" "$HOME/.config"
+          cp -a /root/.local/share/godot/export_templates "$HOME/.local/share/godot/"
+          cp -a /root/.config/godot "$HOME/.config/"
+          test -s "$HOME/.local/share/godot/export_templates/4.5.stable/android_debug.apk"
+          test -s "$HOME/.local/share/godot/export_templates/4.5.stable/android_release.apk"
+          test -s /root/debug.keystore
+          test -d /usr/lib/android-sdk
+          test -d /usr/lib/jvm/java-17-openjdk-amd64
+
       - name: Import project and smoke test
         run: |
           godot --version
