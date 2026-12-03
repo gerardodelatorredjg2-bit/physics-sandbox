@@ -2,6 +2,7 @@ extends Node2D
 
 const WORLD_SCRIPT = preload("res://scripts/granular_world.gd")
 
+const MATERIAL_ERASE: int = 0
 const MATERIAL_SAND: int = 1
 const MATERIAL_SOIL: int = 2
 const MATERIAL_STONE: int = 3
@@ -9,7 +10,8 @@ const MATERIAL_WATER: int = 4
 const MATERIAL_WOOD: int = 5
 const MATERIAL_ICE: int = 6
 const MATERIAL_LAVA: int = 7
-const MATERIAL_ERASE: int = 0
+const MATERIAL_BOMB: int = 8
+const MATERIAL_FIRE: int = 9
 
 var _world: GranularWorld
 var _selected_material: int = MATERIAL_SAND
@@ -21,30 +23,27 @@ var _brush_label: Label
 var _pause_button: Button
 
 func _ready() -> void:
+	Engine.max_fps = 30
 	_world = WORLD_SCRIPT.new() as GranularWorld
 	add_child(_world)
 	_world.stats_changed.connect(_on_stats_changed)
 	_build_hud()
-	_world.paused = false
 
 func _unhandled_input(event: InputEvent) -> void:
-	if event is InputEventScreenTouch:
-		if event.pressed:
-			_paint(event.position)
+	if event is InputEventScreenTouch and event.pressed:
+		_paint(event.position)
 	elif event is InputEventScreenDrag:
 		_paint(event.position)
-	elif event is InputEventMouseButton:
-		if event.button_index == MOUSE_BUTTON_LEFT and event.pressed:
-			_paint(event.position)
-	elif event is InputEventMouseMotion:
-		if Input.is_mouse_button_pressed(MOUSE_BUTTON_LEFT):
-			_paint(event.position)
+	elif event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT and event.pressed:
+		_paint(event.position)
+	elif event is InputEventMouseMotion and Input.is_mouse_button_pressed(MOUSE_BUTTON_LEFT):
+		_paint(event.position)
 
 func _paint(position: Vector2) -> void:
 	var viewport_size: Vector2 = get_viewport_rect().size
 	if position.y < 64.0 or position.y > viewport_size.y - 104.0:
 		return
-	_world.paint_screen(position, _selected_material, _brush_radius)
+	_world.paint_screen(_world.to_local(position), _selected_material, _brush_radius)
 
 func _build_hud() -> void:
 	var layer := CanvasLayer.new()
@@ -62,27 +61,29 @@ func _build_hud() -> void:
 	header.add_theme_stylebox_override("panel", _panel_style(Color("17243a"), Color("344b68")))
 	root.add_child(header)
 	var top_row := HBoxContainer.new()
-	top_row.add_theme_constant_override("separation", 10)
+	top_row.add_theme_constant_override("separation", 8)
 	header.add_child(top_row)
+
 	var title := Label.new()
 	title.text = "PHYSICS LAB"
-	title.add_theme_font_size_override("font_size", 22)
+	title.add_theme_font_size_override("font_size", 21)
 	title.add_theme_color_override("font_color", Color("e7f2ff"))
 	top_row.add_child(title)
 	var subtitle := Label.new()
-	subtitle.text = "  SANDBOX  /  0.1"
-	subtitle.add_theme_font_size_override("font_size", 12)
+	subtitle.text = "SANDBOX / 0.2"
+	subtitle.add_theme_font_size_override("font_size", 11)
 	subtitle.add_theme_color_override("font_color", Color("93acc8"))
 	top_row.add_child(subtitle)
 	var spacer := Control.new()
 	spacer.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	top_row.add_child(spacer)
 	_count_label = Label.new()
-	_count_label.text = "PARTICULAS  0"
-	_count_label.add_theme_font_size_override("font_size", 14)
+	_count_label.text = "PARTICULAS 0"
+	_count_label.add_theme_font_size_override("font_size", 12)
 	_count_label.add_theme_color_override("font_color", Color("cde4fa"))
 	top_row.add_child(_count_label)
-	var brush_minus := _make_button("−", 46, 40)
+
+	var brush_minus := _make_button("−", 42, 40)
 	brush_minus.pressed.connect(_change_brush.bind(-1))
 	top_row.add_child(brush_minus)
 	_brush_label = Label.new()
@@ -92,14 +93,13 @@ func _build_hud() -> void:
 	_brush_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	_brush_label.add_theme_color_override("font_color", Color("f5e5b5"))
 	top_row.add_child(_brush_label)
-	var brush_plus := _make_button("+", 46, 40)
+	var brush_plus := _make_button("+", 42, 40)
 	brush_plus.pressed.connect(_change_brush.bind(1))
 	top_row.add_child(brush_plus)
-	var pause_button := _make_button("PAUSA", 82, 40)
-	pause_button.pressed.connect(_toggle_pause)
-	top_row.add_child(pause_button)
-	_pause_button = pause_button
-	var reset_button := _make_button("REINICIAR", 96, 40)
+	_pause_button = _make_button("PAUSA", 74, 40)
+	_pause_button.pressed.connect(_toggle_pause)
+	top_row.add_child(_pause_button)
+	var reset_button := _make_button("RESET", 72, 40)
 	reset_button.pressed.connect(_reset)
 	top_row.add_child(reset_button)
 
@@ -113,14 +113,15 @@ func _build_hud() -> void:
 	footer.add_theme_stylebox_override("panel", _panel_style(Color("17243a"), Color("344b68")))
 	root.add_child(footer)
 	var bottom_row := HBoxContainer.new()
-	bottom_row.add_theme_constant_override("separation", 5)
+	bottom_row.add_theme_constant_override("separation", 4)
 	footer.add_child(bottom_row)
 	var hint := Label.new()
-	hint.text = "MATERIALES"
-	hint.add_theme_font_size_override("font_size", 12)
+	hint.text = "TOOLS"
+	hint.add_theme_font_size_override("font_size", 11)
 	hint.add_theme_color_override("font_color", Color("93acc8"))
 	hint.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	bottom_row.add_child(hint)
+
 	bottom_row.add_child(_make_material_button("ARENA", MATERIAL_SAND, Color("c79a45")))
 	bottom_row.add_child(_make_material_button("TIERRA", MATERIAL_SOIL, Color("865332")))
 	bottom_row.add_child(_make_material_button("AGUA", MATERIAL_WATER, Color("246fc1")))
@@ -128,19 +129,22 @@ func _build_hud() -> void:
 	bottom_row.add_child(_make_material_button("MADERA", MATERIAL_WOOD, Color("95613a")))
 	bottom_row.add_child(_make_material_button("HIELO", MATERIAL_ICE, Color("83cde8")))
 	bottom_row.add_child(_make_material_button("LAVA", MATERIAL_LAVA, Color("b84b2b")))
+	bottom_row.add_child(_make_material_button("FUEGO", MATERIAL_FIRE, Color("e6782b")))
+	bottom_row.add_child(_make_material_button("BOMBA", MATERIAL_BOMB, Color("3a4354")))
 	bottom_row.add_child(_make_material_button("BORRAR", MATERIAL_ERASE, Color("47546a")))
+
 	_state_label = Label.new()
-	_state_label.text = "TOCA Y ARRASTRA PARA CREAR"
+	_state_label.text = "TOCA Y ARRASTRA PARA EXPERIMENTAR"
 	_state_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_state_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	_state_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	_state_label.add_theme_font_size_override("font_size", 11)
+	_state_label.add_theme_font_size_override("font_size", 10)
 	_state_label.add_theme_color_override("font_color", Color("9fb5cf"))
 	bottom_row.add_child(_state_label)
 
 func _make_material_button(caption: String, material: int, tint: Color) -> Button:
-	var button := _make_button(caption, 68, 58)
-	button.add_theme_font_size_override("font_size", 12)
+	var button := _make_button(caption, 58, 58)
+	button.add_theme_font_size_override("font_size", 11)
 	button.add_theme_stylebox_override("normal", _button_style(tint.darkened(0.35), tint.lightened(0.12)))
 	button.add_theme_stylebox_override("hover", _button_style(tint.darkened(0.18), tint.lightened(0.25)))
 	button.add_theme_stylebox_override("pressed", _button_style(tint, Color("f4f8ff")))
@@ -151,7 +155,7 @@ func _make_button(caption: String, width: float, height: float) -> Button:
 	var button := Button.new()
 	button.text = caption
 	button.custom_minimum_size = Vector2(width, height)
-	button.add_theme_font_size_override("font_size", 14)
+	button.add_theme_font_size_override("font_size", 13)
 	button.add_theme_color_override("font_color", Color("f2f6fc"))
 	button.add_theme_stylebox_override("normal", _button_style(Color("293e59"), Color("476280")))
 	button.add_theme_stylebox_override("hover", _button_style(Color("385574"), Color("7395b7")))
@@ -163,10 +167,10 @@ func _panel_style(background: Color, border: Color) -> StyleBoxFlat:
 	style.bg_color = background
 	style.border_color = border
 	style.set_border_width_all(1)
-	style.content_margin_left = 12.0
-	style.content_margin_right = 12.0
-	style.content_margin_top = 8.0
-	style.content_margin_bottom = 8.0
+	style.content_margin_left = 10.0
+	style.content_margin_right = 10.0
+	style.content_margin_top = 7.0
+	style.content_margin_bottom = 7.0
 	return style
 
 func _button_style(background: Color, border: Color) -> StyleBoxFlat:
@@ -175,10 +179,10 @@ func _button_style(background: Color, border: Color) -> StyleBoxFlat:
 	style.border_color = border
 	style.set_border_width_all(1)
 	style.set_corner_radius_all(7)
-	style.content_margin_left = 9.0
-	style.content_margin_right = 9.0
-	style.content_margin_top = 6.0
-	style.content_margin_bottom = 6.0
+	style.content_margin_left = 5.0
+	style.content_margin_right = 5.0
+	style.content_margin_top = 5.0
+	style.content_margin_bottom = 5.0
 	return style
 
 func _select_material(material: int, caption: String) -> void:
@@ -192,7 +196,7 @@ func _change_brush(amount: int) -> void:
 func _toggle_pause() -> void:
 	_paused = not _paused
 	_world.paused = _paused
-	_state_label.text = "SIMULACION PAUSADA" if _paused else "TOCA Y ARRASTRA PARA CREAR"
+	_state_label.text = "SIMULACION PAUSADA" if _paused else "TOCA Y ARRASTRA PARA EXPERIMENTAR"
 	_pause_button.text = "SEGUIR" if _paused else "PAUSA"
 
 func _reset() -> void:
@@ -204,4 +208,4 @@ func _reset() -> void:
 
 func _on_stats_changed(total_particles: int, water_particles: int) -> void:
 	if is_instance_valid(_count_label):
-		_count_label.text = "PARTICULAS  %d   |   AGUA  %d" % [total_particles, water_particles]
+		_count_label.text = "PARTICULAS %d | AGUA %d" % [total_particles, water_particles]

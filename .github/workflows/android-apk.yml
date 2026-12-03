@@ -22,11 +22,11 @@ jobs:
       - name: Check out repository
         uses: actions/checkout@v4
 
-      - name: Import project and validate scripts
+      - name: Import project and smoke test
         run: |
           godot --version
           godot --headless --editor --path . --quit
-          python3 tools/validate_project.py
+          godot --headless --path . --quit-after 5
 
       - name: Export universal debug APK
         run: |
