@@ -1,0 +1,51 @@
+name: Build universal Android APK
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - "project.godot"
+      - "scenes/**"
+      - "scripts/**"
+      - "assets/**"
+      - "export_presets.cfg"
+      - ".github/workflows/android-apk.yml"
+
+jobs:
+  android-apk:
+    name: Export ARMv7 + ARM64 APK
+    runs-on: ubuntu-latest
+    container:
+      image: barichello/godot-ci:4.5
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Import project and validate scripts
+        run: |
+          godot --version
+          godot --headless --editor --path . --quit
+          python3 tools/validate_project.py
+
+      - name: Export universal debug APK
+        run: |
+          mkdir -p build
+          godot --headless --path . --export-debug \
+            "Android Universal (ARMv7 + ARM64)" \
+            build/PhysicsSandbox-universal.apk
+          test -s build/PhysicsSandbox-universal.apk
+
+      - name: Verify both Android ABIs are packaged
+        run: |
+          unzip -Z1 build/PhysicsSandbox-universal.apk > build/apk-files.txt
+          grep -q '^lib/armeabi-v7a/' build/apk-files.txt
+          grep -q '^lib/arm64-v8a/' build/apk-files.txt
+
+      - name: Upload universal APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: PhysicsSandbox-universal-debug
+          path: build/PhysicsSandbox-universal.apk
+          if-no-files-found: error
+          retention-days: 14
