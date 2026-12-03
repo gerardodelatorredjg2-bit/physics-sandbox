@@ -5,12 +5,14 @@ Implemented:
 - Touch HUD: sand, soil, water, stone, wood, ice, lava, fire, bomb and eraser.
 - Cellular sand/soil piles, water/lava movement, water-lava rock reaction, ice melting, ignition, rising fire/smoke and timed chain-reactive explosions.
 - Low-end tuning: 192x74 grid, 20 Hz simulation ceiling, 15 Hz texture refresh, packed RGBA upload, 30 FPS cap, GL Compatibility rendering.
+- Android ETC2/ASTC texture import enabled for Android export.
 
-Validation:
-- The prior repository structure check passed.
-- The Android CI workflow is being corrected to avoid Python dependency inside the Godot container and now performs a Godot headless smoke test before APK export.
-- No device-specific performance certification until tested on physical older Android devices.
-- No APK is considered delivered until the workflow successfully exports and verifies both ABI folders.
+Build validation:
+- Removed four truncated, unused atlas PNGs that caused Godot import errors.
+- Retained two atlases that imported without PNG errors in the previous CI log.
+- Android export workflow now records verbose diagnostics, checks the debug signing environment, verifies both ABI folders, and uploads the APK only after all checks pass.
+- No APK is considered delivered until a successful workflow artifact is confirmed.
 
 Known limits:
-- No numerical thermal solver, fracture model, rigid body coupling, save/load, audio or real-device profiling.
+- No numerical thermal solver, fracture model, rigid-body coupling, save/load, audio or real-device profiling.
+- Device performance still needs testing on actual older ARMv7 and ARM64 phones.
