@@ -1,8 +1,11 @@
 #!/usr/bin/env python3
 """Lightweight repository sanity checks; this is not a Godot/GDScript compiler."""
 from pathlib import Path
+import binascii
 import re
+import struct
 import sys
+import zlib
 
 ROOT = Path(__file__).resolve().parents[1]
 REQUIRED = [
@@ -12,18 +15,45 @@ REQUIRED = [
     "scripts/granular_world.gd",
     "export_presets.cfg",
     "assets/app_icon.svg",
-    "assets/sprites/generated_pack/terrain_atlas_128.png",
     "assets/sprites/generated_pack/ice_biome_atlas_128.png",
     "assets/sprites/generated_pack/lava_biome_atlas_128.png",
-    "assets/sprites/generated_pack/physics_objects_atlas_128.png",
-    "assets/sprites/generated_pack/mechanisms_explosives_atlas_128.png",
-    "assets/sprites/generated_pack/materials_tools_atlas_128.png",
 ]
 errors: list[str] = []
 
 for relative in REQUIRED:
     if not (ROOT / relative).is_file():
         errors.append(f"Missing required file: {relative}")
+
+def validate_png(path: Path) -> bool:
+    """Check PNG signature, chunk boundaries, CRCs, and the final IEND chunk."""
+    try:
+        data = path.read_bytes()
+    except OSError:
+        return False
+    if not data.startswith(b"\x89PNG\r\n\x1a\n"):
+        return False
+    pos = 8
+    saw_ihdr = False
+    saw_iend = False
+    while pos < len(data):
+        if pos + 12 > len(data):
+            return False
+        size = struct.unpack(">I", data[pos:pos + 4])[0]
+        kind = data[pos + 4:pos + 8]
+        end = pos + 8 + size
+        if end + 4 > len(data):
+            return False
+        payload = data[pos + 8:end]
+        expected_crc = struct.unpack(">I", data[end:end + 4])[0]
+        if (binascii.crc32(kind + payload) & 0xffffffff) != expected_crc:
+            return False
+        if kind == b"IHDR":
+            saw_ihdr = size == 13
+        if kind == b"IEND":
+            saw_iend = size == 0 and end + 4 == len(data)
+            break
+        pos = end + 4
+    return saw_ihdr and saw_iend
 
 project = (ROOT / "project.godot").read_text(encoding="utf-8") if (ROOT / "project.godot").exists() else ""
 scene = (ROOT / "scenes/main.tscn").read_text(encoding="utf-8") if (ROOT / "scenes/main.tscn").exists() else ""
@@ -49,15 +79,17 @@ if 'window/handheld/orientation=0' not in project:
     errors.append("Landscape orientation is not enabled")
 if 'window/stretch/aspect="expand"' not in project:
     errors.append("Panoramic landscape expansion is not enabled")
+if "textures/vram_compression/import_etc2_astc=true" not in project:
+    errors.append("ETC2/ASTC import must be enabled for Android export")
 if "const GRID_H: int = 74" not in world or "const SIM_HZ: float = 20.0" not in world:
     errors.append("Low-end simulation grid/rate is not configured")
 if "const RENDER_HZ: float = 15.0" not in world:
     errors.append("Low-end rendering cadence is not configured")
 
 atlas_dir = ROOT / "assets/sprites/generated_pack"
-for atlas in ("terrain_atlas_128.png", "ice_biome_atlas_128.png", "lava_biome_atlas_128.png", "physics_objects_atlas_128.png", "mechanisms_explosives_atlas_128.png", "materials_tools_atlas_128.png"):
-    if not (atlas_dir / atlas).is_file():
-        errors.append(f"Missing sprite atlas: assets/sprites/generated_pack/{atlas}")
+for atlas in ("ice_biome_atlas_128.png", "lava_biome_atlas_128.png"):
+    if not validate_png(atlas_dir / atlas):
+        errors.append(f"Sprite atlas is missing or corrupt: assets/sprites/generated_pack/{atlas}")
 
 if errors:
     print("Project validation FAILED:")
@@ -65,5 +97,5 @@ if errors:
         print(f" - {error}")
     sys.exit(1)
 
-print("Project structure OK: Godot scene, scripts, included sprite atlases, and ARMv7/ARM64 export preset found.")
+print("Project validation OK: Godot scene, scripts, valid retained sprite atlases, landscape mode, ETC2/ASTC, and ARMv7/ARM64 preset.")
 print("Note: this check does not compile GDScript or generate/test an APK.")
