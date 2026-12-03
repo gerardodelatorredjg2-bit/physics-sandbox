@@ -1,56 +1,39 @@
-# Physics Sandbox 0.2
+# Physics Sandbox 0.3 — Low-end Android profile
 
-Laboratorio 2D de partículas y materiales para Android y escritorio. Hecho con Godot 4 y GDScript, pensado primero para teléfonos en horizontal. El mundo queda centrado y se adapta a pantallas panorámicas.
+Laboratorio 2D de partículas y materiales para Android y escritorio. Godot 4, controles táctiles y orientación horizontal.
 
 ## Cómo jugar
 
 - Gira el teléfono a horizontal; el proyecto fija la orientación en paisaje.
-- Toca un material en la barra inferior y pinta/arrastra en el mundo.
+- Selecciona un material en la barra inferior y toca/arrastra en el mundo.
 - Usa + y − para cambiar el tamaño del pincel.
-- PAUSA congela la simulación y RESET devuelve el escenario inicial.
+- PAUSA congela la simulación y RESET reinicia el escenario.
 
 ## Materiales y reacciones
 
-- Arena y tierra: caen por gravedad y se deslizan a los lados, formando pilas y taludes.
+- Arena y tierra: caen por gravedad y se deslizan a los lados.
 - Agua: cae y se extiende lateralmente.
-- Lava: fluye, convierte el agua cercana en roca y puede fundir hielo o prender madera.
-- Roca, madera e hielo: materiales sólidos estáticos.
+- Lava: convierte el agua cercana en roca y puede fundir hielo o prender madera.
+- Roca, madera e hielo: materiales sólidos.
 - Fuego: sube, consume madera y se apaga con agua, dejando humo.
-- Bomba: coloca una carga temporizada; explota, rompe terreno y puede encadenar otras bombas.
+- Bomba: carga temporizada con explosión y reacciones en cadena.
 - Borrar: elimina materiales bajo el pincel.
 
-La simulación es una cuadrícula celular, no un conjunto de sprites moviéndose. Se mantiene independiente del arte.
+## Perfil de rendimiento para teléfonos antiguos
 
-## Rendimiento móvil
+- Cuadrícula de 128 × 48 celdas (6.144 celdas, frente a las 14.208 anteriores).
+- Simulación limitada a 12 pasos por segundo, sin bucles de recuperación que provoquen picos de CPU.
+- Textura actualizada a 8 veces por segundo.
+- Renderizado de la cuadrícula a doble resolución interna con patrones pixel art de 2 × 2 por material.
+- Límite de 30 FPS y GL Compatibility.
+- HUD con atlas de 10 iconos pixel art, sin animaciones pesadas.
 
-- Cuadrícula de 192 × 74 celdas (14.208 celdas).
-- Máximo de 20 pasos de simulación por segundo.
-- Máximo de 15 actualizaciones de textura por segundo.
-- Textura RGBA actualizada en bloque en lugar de miles de llamadas individuales a set_pixel.
-- Renderizador GL Compatibility y límite de 30 FPS.
-
-Esto reduce trabajo de CPU/GPU para teléfonos antiguos, pero el rendimiento real depende del dispositivo. No se ha medido en una gama concreta de teléfonos ni certificado todavía.
-
-## Abrir en Godot
-
-1. Instala Godot 4.5 estándar (no .NET).
-2. Abre project.godot.
-3. Ejecuta con F5 o abre scenes/main.tscn.
-4. Se inicia con una pequeña colina de tierra/arena y un charco de agua.
+El objetivo es reducir considerablemente la carga en teléfonos modestos; el rendimiento real debe confirmarse en el dispositivo. No se ha ejecutado una medición de FPS en el J7 Prime.
 
 ## APK Android universal
 
-El preset **Android Universal (ARMv7 + ARM64)** incluye armeabi-v7a (ARMv7) y arm64-v8a (ARM64).
-
-GitHub Actions importa el proyecto, ejecuta una prueba headless, exporta la APK Debug, comprueba las dos ABI y publica el APK como artefacto durante 14 días. Consulta la pestaña Actions y el flujo **Build universal Android APK**. Para distribución release firmada debes usar tu propia clave y nunca subirla al repositorio.
+El preset Android Universal (ARMv7 + ARM64) mantiene las arquitecturas armeabi-v7a y arm64-v8a. GitHub Actions importa el proyecto, ejecuta una prueba headless, exporta la APK y verifica ambas arquitecturas.
 
 ## Límites conocidos
 
-Esta es una sandbox jugable inicial, no un simulador físico exacto. Los sólidos no se fracturan por presión; los fluidos usan reglas celulares; no hay temperatura numérica, cuerpos rígidos articulados, guardado de mundos ni audio. La APK debe instalarse y probarse en teléfonos ARMv7 y ARM64 reales antes de darla por validada.
-
-## Estructura
-
-- assets/: icono y dos atlas de biomas validados.
-- scenes/: escena principal.
-- scripts/: HUD y simulación.
-- tools/: exportación y validación estructural.
+Esta es una sandbox ligera, no un simulador físico exacto. Los sólidos no se fracturan por presión; los fluidos usan reglas celulares; no hay temperatura numérica, cuerpos rígidos articulados, guardado de mundos ni audio.

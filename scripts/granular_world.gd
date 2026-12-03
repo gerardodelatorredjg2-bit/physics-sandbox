@@ -3,12 +3,13 @@ class_name GranularWorld
 
 signal stats_changed(total_particles: int, water_particles: int)
 
-# 14,208 simulation cells: a deliberate compromise for older Android phones.
-const GRID_W: int = 192
-const GRID_H: int = 74
-const CELL_PIXELS: int = 5
-const SIM_HZ: float = 20.0
-const RENDER_HZ: float = 15.0
+# Perfil de bajo consumo para telefonos Android antiguos.
+const GRID_W: int = 128
+const GRID_H: int = 48
+const CELL_PIXELS: int = 7
+const SPRITE_SCALE: int = 2
+const SIM_HZ: float = 12.0
+const RENDER_HZ: float = 8.0
 
 const EMPTY: int = 0
 const SAND: int = 1
@@ -27,7 +28,7 @@ var _cells := PackedByteArray()
 var _updated := PackedByteArray()
 var _life := PackedByteArray()
 var _pixels := PackedByteArray()
-var _palette: Array[Color] = []
+var _material_patterns: Array[PackedByteArray] = []
 var _image: Image
 var _texture: ImageTexture
 var _rng := RandomNumberGenerator.new()
@@ -47,28 +48,48 @@ func _ready() -> void:
 	_updated.fill(0)
 	_life.resize(GRID_W * GRID_H)
 	_life.fill(0)
-	_pixels.resize(GRID_W * GRID_H * 4)
-	_palette = [
-		Color(0, 0, 0, 0), Color("d8b15f"), Color("865332"),
-		Color("65758a"), Color(0.16, 0.48, 0.88, 0.94),
-		Color("95613a"), Color("a9eaff"), Color("ff6b2e"),
-		Color("303746"), Color("ffb52e"), Color("a9b7c7")
-	]
-	_image = Image.create(GRID_W, GRID_H, false, Image.FORMAT_RGBA8)
+	_build_material_patterns()
+	var texture_width: int = GRID_W * SPRITE_SCALE
+	var texture_height: int = GRID_H * SPRITE_SCALE
+	_pixels.resize(texture_width * texture_height * 4)
+	_pixels.fill(0)
+	_image = Image.create(texture_width, texture_height, false, Image.FORMAT_RGBA8)
 	_texture = ImageTexture.create_from_image(_image)
 	_build_world()
 	_render_world()
 	texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 
+func _build_material_patterns() -> void:
+	_material_patterns.clear()
+	_material_patterns.append(_make_pattern(Color(0, 0, 0, 0), Color(0, 0, 0, 0), Color(0, 0, 0, 0), Color(0, 0, 0, 0)))
+	_material_patterns.append(_make_pattern(Color("d8b15f"), Color("f2d48a"), Color("ad823a"), Color("dfbb70")))
+	_material_patterns.append(_make_pattern(Color("865332"), Color("a66c43"), Color("593722"), Color("8e5a37")))
+	_material_patterns.append(_make_pattern(Color("65758a"), Color("8b9bb0"), Color("465569"), Color("74869a")))
+	_material_patterns.append(_make_pattern(Color(0.16, 0.48, 0.88, 0.94), Color(0.36, 0.66, 1.0, 0.96), Color(0.08, 0.32, 0.68, 0.96), Color(0.22, 0.56, 0.94, 0.94)))
+	_material_patterns.append(_make_pattern(Color("95613a"), Color("b87b48"), Color("714328"), Color("a36a3e")))
+	_material_patterns.append(_make_pattern(Color("a9eaff"), Color("e1f8ff"), Color("65badb"), Color("bcefff")))
+	_material_patterns.append(_make_pattern(Color("ff6b2e"), Color("ffad3b"), Color("b83225"), Color("ff7b22")))
+	_material_patterns.append(_make_pattern(Color("303746"), Color("566274"), Color("202735"), Color("414c5d")))
+	_material_patterns.append(_make_pattern(Color("ffb52e"), Color("fff078"), Color("e64b20"), Color("ff8526")))
+	_material_patterns.append(_make_pattern(Color("a9b7c7"), Color("d2dbe5"), Color("7d8b9a"), Color("b6c3d1")))
+
+func _make_pattern(base: Color, light: Color, shadow: Color, accent: Color) -> PackedByteArray:
+	var pattern := PackedByteArray()
+	for color in [base, light, shadow, accent]:
+		pattern.append(int(color.r * 255.0))
+		pattern.append(int(color.g * 255.0))
+		pattern.append(int(color.b * 255.0))
+		pattern.append(int(color.a * 255.0))
+	return pattern
+
 func _process(delta: float) -> void:
 	var dt: float = minf(delta, 0.10)
 	if not paused:
-		_sim_accum = minf(_sim_accum + dt, 0.10)
-		var steps: int = 0
-		while _sim_accum >= 1.0 / SIM_HZ and steps < 2:
+		var sim_interval: float = 1.0 / SIM_HZ
+		_sim_accum = minf(_sim_accum + dt, sim_interval * 2.0)
+		if _sim_accum >= sim_interval:
 			_simulate_step()
-			_sim_accum -= 1.0 / SIM_HZ
-			steps += 1
+			_sim_accum -= sim_interval
 	else:
 		_sim_accum = 0.0
 
@@ -78,7 +99,7 @@ func _process(delta: float) -> void:
 		_render_world()
 
 	_stats_accum += dt
-	if _stats_accum >= 1.0:
+	if _stats_accum >= 1.5:
 		_stats_accum = 0.0
 		_emit_stats()
 
@@ -92,8 +113,8 @@ func _draw() -> void:
 		draw_texture_rect(_texture, Rect2(0, 0, GRID_W * CELL_PIXELS, GRID_H * CELL_PIXELS), false)
 	if _blast_time > 0.0:
 		var progress: float = 1.0 - _blast_time / 0.22
-		draw_arc(_blast_center, lerpf(8.0, 72.0, progress), 0.0, TAU, 48,
-			Color(1.0, 0.72, 0.25, _blast_time / 0.22), 4.0)
+		draw_arc(_blast_center, lerpf(8.0, 60.0, progress), 0.0, TAU, 24,
+			Color(1.0, 0.72, 0.25, _blast_time / 0.22), 3.0)
 
 func paint_screen(position: Vector2, material: int, radius: int) -> void:
 	var cx: int = int(position.x / CELL_PIXELS)
@@ -101,7 +122,6 @@ func paint_screen(position: Vector2, material: int, radius: int) -> void:
 	if cx <= 0 or cx >= GRID_W - 1 or cy < 1 or cy >= GRID_H - 1:
 		return
 
-	# One charge per tap; painting a brush-sized cluster of bombs is not useful.
 	if material == BOMB:
 		var bomb_index: int = cy * GRID_W + cx
 		_cells[bomb_index] = BOMB
@@ -110,7 +130,7 @@ func paint_screen(position: Vector2, material: int, radius: int) -> void:
 		queue_redraw()
 		return
 
-	var r: int = clampi(radius, 1, 12)
+	var r: int = clampi(radius, 1, 8)
 	for dy in range(-r, r + 1):
 		for dx in range(-r, r + 1):
 			if dx * dx + dy * dy > r * r:
@@ -140,19 +160,17 @@ func _build_world() -> void:
 		_cells[y * GRID_W] = STONE
 		_cells[y * GRID_W + GRID_W - 1] = STONE
 
-	# Starter hill and sand cap so the player sees granular terrain immediately.
-	for x in range(54, 98):
-		var height: int = 15 - int(absf(float(x - 76)) * 0.55)
+	for x in range(30, 66):
+		var height: int = 12 - int(absf(float(x - 48)) * 0.55)
 		var surface: int = GRID_H - 1 - height
 		for y in range(surface, GRID_H - 1):
 			_cells[y * GRID_W + x] = SOIL
-		if x >= 65 and x <= 88:
-			for y in range(surface - 3, surface):
+		if x >= 39 and x <= 56:
+			for y in range(surface - 2, surface):
 				_cells[y * GRID_W + x] = SAND
 
-	# A shallow pool in the right-hand side.
 	for y in range(GRID_H - 5, GRID_H - 1):
-		for x in range(132, 158):
+		for x in range(86, 110):
 			_cells[y * GRID_W + x] = WATER
 
 func _simulate_step() -> void:
@@ -188,7 +206,7 @@ func _simulate_step() -> void:
 func _step_granular(x: int, y: int, material: int) -> void:
 	if _try_move(x, y, x, y + 1, material):
 		return
-	var dir: int = -1 if _rng.randf() < 0.5 else 1
+	var dir: int = -1 if _rng.randi_range(0, 1) == 0 else 1
 	if _try_move(x, y, x + dir, y + 1, material):
 		return
 	_try_move(x, y, x - dir, y + 1, material)
@@ -196,7 +214,7 @@ func _step_granular(x: int, y: int, material: int) -> void:
 func _step_liquid(x: int, y: int, material: int) -> void:
 	if _try_move(x, y, x, y + 1, material):
 		return
-	var dir: int = -1 if _rng.randf() < 0.5 else 1
+	var dir: int = -1 if _rng.randi_range(0, 1) == 0 else 1
 	if _try_move(x, y, x + dir, y + 1, material):
 		return
 	if _try_move(x, y, x - dir, y + 1, material):
@@ -267,7 +285,7 @@ func _step_gas(x: int, y: int, material: int) -> void:
 			_cells[index] = EMPTY
 			return
 
-	var dir: int = -1 if _rng.randf() < 0.5 else 1
+	var dir: int = -1 if _rng.randi_range(0, 1) == 0 else 1
 	if _try_move(x, y, x, y - 1, material):
 		return
 	if _try_move(x, y, x + dir, y - 1, material):
@@ -301,9 +319,9 @@ func _explode(x: int, y: int) -> void:
 	_cells[center] = EMPTY
 	_life[center] = 0
 	_updated[center] = 1
-	_blast_center = Vector2(float(x * CELL_PIXELS) + 2.5, float(y * CELL_PIXELS) + 2.5)
+	_blast_center = Vector2(float(x * CELL_PIXELS) + 3.5, float(y * CELL_PIXELS) + 3.5)
 	_blast_time = 0.22
-	const RADIUS: int = 11
+	const RADIUS: int = 8
 	for dy in range(-RADIUS, RADIUS + 1):
 		for dx in range(-RADIUS, RADIUS + 1):
 			var dist_sq: int = dx * dx + dy * dy
@@ -319,7 +337,7 @@ func _explode(x: int, y: int) -> void:
 				_life[index] = 1
 				_updated[index] = 1
 				continue
-			if material == STONE and dist_sq > 34 and _rng.randf() < 0.78:
+			if material == STONE and dist_sq > 22 and _rng.randf() < 0.78:
 				continue
 			if material == WOOD:
 				_ignite_cell(index, 55)
@@ -328,11 +346,11 @@ func _explode(x: int, y: int) -> void:
 				_life[index] = 25
 				_updated[index] = 1
 			elif material == EMPTY:
-				if dist_sq < 25 and _rng.randf() < 0.30:
+				if dist_sq < 16 and _rng.randf() < 0.30:
 					_cells[index] = FIRE
 					_life[index] = 22
 					_updated[index] = 1
-			elif dist_sq < 24 and _rng.randf() < 0.25:
+			elif dist_sq < 20 and _rng.randf() < 0.25:
 				_ignite_cell(index, 30)
 			else:
 				_cells[index] = EMPTY
@@ -341,14 +359,20 @@ func _explode(x: int, y: int) -> void:
 	queue_redraw()
 
 func _render_world() -> void:
-	for index in range(_cells.size()):
-		var color: Color = _palette[_cells[index]]
-		var offset: int = index * 4
-		_pixels[offset] = int(color.r * 255.0)
-		_pixels[offset + 1] = int(color.g * 255.0)
-		_pixels[offset + 2] = int(color.b * 255.0)
-		_pixels[offset + 3] = int(color.a * 255.0)
-	_image.set_data(GRID_W, GRID_H, false, Image.FORMAT_RGBA8, _pixels)
+	var texture_width: int = GRID_W * SPRITE_SCALE
+	for y in range(GRID_H):
+		for x in range(GRID_W):
+			var pattern: PackedByteArray = _material_patterns[_cells[y * GRID_W + x]]
+			var first_pixel: int = ((y * SPRITE_SCALE) * texture_width + x * SPRITE_SCALE) * 4
+			for py in range(SPRITE_SCALE):
+				for px in range(SPRITE_SCALE):
+					var source: int = (py * SPRITE_SCALE + px) * 4
+					var target: int = first_pixel + (py * texture_width + px) * 4
+					_pixels[target] = pattern[source]
+					_pixels[target + 1] = pattern[source + 1]
+					_pixels[target + 2] = pattern[source + 2]
+					_pixels[target + 3] = pattern[source + 3]
+	_image.set_data(texture_width, GRID_H * SPRITE_SCALE, false, Image.FORMAT_RGBA8, _pixels)
 	_texture.update(_image)
 	_dirty = false
 	queue_redraw()

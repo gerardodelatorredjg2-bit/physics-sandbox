@@ -1,18 +1,16 @@
-Physics Sandbox 0.2
+Physics Sandbox 0.3 — low-end Android update
 
 Implemented:
-- Forced landscape display with a 960x540 reference viewport.
-- Touch HUD: sand, soil, water, stone, wood, ice, lava, fire, bomb and eraser.
-- Cellular sand/soil piles, water/lava movement, water-lava rock reaction, ice melting, ignition, rising fire/smoke and timed chain-reactive explosions.
-- Low-end tuning: 192x74 grid, 20 Hz simulation ceiling, 15 Hz texture refresh, packed RGBA upload, 30 FPS cap, GL Compatibility rendering.
-- Android ETC2/ASTC texture import enabled for Android export.
+- Reduced simulation grid from 192x74 (14,208 cells) to 128x48 (6,144 cells).
+- Reduced simulation ceiling from 20 Hz to 12 Hz; removed catch-up loops that can amplify frame spikes.
+- Reduced full-texture refresh from 15 Hz to 8 Hz.
+- Added 2x2 per-material pixel-art texture patterns to the low-resolution world texture.
+- Added a compact 10-icon pixel-art atlas for the material HUD.
+- Kept landscape orientation, GL Compatibility, 30 FPS cap, ETC2/ASTC Android texture import, and ARMv7 + ARM64 export.
 
-Build validation:
-- Removed four truncated, unused atlas PNGs that caused Godot import errors.
-- Retained two atlases that imported without PNG errors in the previous CI log.
-- Android export workflow now records verbose diagnostics, checks the debug signing environment, verifies both ABI folders, and uploads the APK only after all checks pass.
-- No APK is considered delivered until a successful workflow artifact is confirmed.
+Performance note:
+- These changes reduce CPU/GPU work, but the APK has not been profiled on the user's physical J7 Prime. On-device FPS and thermals still need confirmation.
 
 Known limits:
-- No numerical thermal solver, fracture model, rigid-body coupling, save/load, audio or real-device profiling.
-- Device performance still needs testing on actual older ARMv7 and ARM64 phones.
+- No numerical thermal solver, fracture model, rigid-body coupling, save/load, or audio.
+- The retained ice/lava biome atlases remain included; the HUD now uses a separate lightweight icon atlas.

@@ -5,7 +5,6 @@ import binascii
 import re
 import struct
 import sys
-import zlib
 
 ROOT = Path(__file__).resolve().parents[1]
 REQUIRED = [
@@ -15,6 +14,7 @@ REQUIRED = [
     "scripts/granular_world.gd",
     "export_presets.cfg",
     "assets/app_icon.svg",
+    "assets/material_icons.svg",
     "assets/sprites/generated_pack/ice_biome_atlas_128.png",
     "assets/sprites/generated_pack/lava_biome_atlas_128.png",
 ]
@@ -68,10 +68,10 @@ if 'path="res://scripts/main.gd"' not in scene:
 for abi in ("architectures/armeabi-v7a=true", "architectures/arm64-v8a=true"):
     if abi not in export:
         errors.append(f"Android universal preset missing ABI: {abi}")
-for method in ("paint_screen", "reset_world", "_simulate_step", "_step_granular", "_step_liquid"):
+for method in ("paint_screen", "reset_world", "_simulate_step", "_step_granular", "_step_liquid", "_render_world"):
     if not re.search(rf"\bfunc\s+{re.escape(method)}\s*\(", world):
         errors.append(f"Granular simulation is missing {method}()")
-for method in ("_build_hud", "_paint", "_toggle_pause", "_reset", "_layout_world"):
+for method in ("_build_hud", "_paint", "_toggle_pause", "_reset", "_layout_world", "_make_material_button"):
     if not re.search(rf"\bfunc\s+{re.escape(method)}\s*\(", main):
         errors.append(f"Main controller is missing {method}()")
 
@@ -81,10 +81,17 @@ if 'window/stretch/aspect="expand"' not in project:
     errors.append("Panoramic landscape expansion is not enabled")
 if "textures/vram_compression/import_etc2_astc=true" not in project:
     errors.append("ETC2/ASTC import must be enabled for Android export")
-if "const GRID_H: int = 74" not in world or "const SIM_HZ: float = 20.0" not in world:
-    errors.append("Low-end simulation grid/rate is not configured")
-if "const RENDER_HZ: float = 15.0" not in world:
-    errors.append("Low-end rendering cadence is not configured")
+for required_tuning in (
+    "const GRID_W: int = 128",
+    "const GRID_H: int = 48",
+    "const SIM_HZ: float = 12.0",
+    "const RENDER_HZ: float = 8.0",
+    "const SPRITE_SCALE: int = 2",
+):
+    if required_tuning not in world:
+        errors.append(f"Low-end performance setting missing: {required_tuning}")
+if 'preload("res://assets/material_icons.svg")' not in main:
+    errors.append("Material pixel-art icon atlas is not loaded by the HUD")
 
 atlas_dir = ROOT / "assets/sprites/generated_pack"
 for atlas in ("ice_biome_atlas_128.png", "lava_biome_atlas_128.png"):
@@ -97,5 +104,5 @@ if errors:
         print(f" - {error}")
     sys.exit(1)
 
-print("Project validation OK: Godot scene, scripts, valid retained sprite atlases, landscape mode, ETC2/ASTC, and ARMv7/ARM64 preset.")
+print("Project validation OK: pixel-art HUD atlas, landscape mode, low-end tuning, Android ETC2/ASTC, and ARMv7/ARM64 preset.")
 print("Note: this check does not compile GDScript or generate/test an APK.")
