@@ -18,20 +18,31 @@ jobs:
     runs-on: ubuntu-latest
     container:
       image: barichello/godot-ci:4.5
+    env:
+      HOME: /root
+      JAVA_HOME: /usr/lib/jvm/java-17-openjdk-amd64
+      ANDROID_HOME: /usr/lib/android-sdk
+      ANDROID_SDK_ROOT: /usr/lib/android-sdk
     steps:
       - name: Check out repository
         uses: actions/checkout@v4
 
-      - name: Restore Godot Android templates and editor settings
+      - name: Inspect Android toolchain
         run: |
-          mkdir -p "$HOME/.local/share/godot" "$HOME/.config"
-          cp -a /root/.local/share/godot/export_templates "$HOME/.local/share/godot/"
-          cp -a /root/.config/godot "$HOME/.config/"
+          echo "HOME=$HOME"
+          echo "JAVA_HOME=$JAVA_HOME"
+          echo "ANDROID_HOME=$ANDROID_HOME"
+          java -version
+          test -d "$JAVA_HOME"
+          test -d "$ANDROID_HOME"
           test -s "$HOME/.local/share/godot/export_templates/4.5.stable/android_debug.apk"
           test -s "$HOME/.local/share/godot/export_templates/4.5.stable/android_release.apk"
-          test -s /root/debug.keystore
-          test -d /usr/lib/android-sdk
-          test -d /usr/lib/jvm/java-17-openjdk-amd64
+          test -s "$HOME/debug.keystore"
+          test -f "$HOME/.config/godot/editor_settings-4.5.tres"
+          echo "--- Android SDK build tools ---"
+          ls -la "$ANDROID_HOME/build-tools"
+          echo "--- Godot Android settings ---"
+          grep -E "export/android/(java_sdk_path|android_sdk_path|android_debug_keystore|android_debug_keystore_user|android_debug_keystore_pass)" "$HOME/.config/godot/editor_settings-4.5.tres"
 
       - name: Import project and smoke test
         run: |
