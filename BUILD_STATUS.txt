@@ -1,0 +1,7 @@
+Physics Sandbox 0.1 repository status
+
+Included: Godot project source, landscape touch HUD, cellular granular simulation, two generated sprite atlases (ice and lava biomes), Android universal export preset (ARMv7 + ARM64), export script, and a lightweight repository validation script/workflow.
+
+Validation completed: tools/validate_project.py passed. This is a structure/configuration check only; it does not compile GDScript.
+
+Not included: a compiled APK. This runtime has no Godot editor/export templates or Android SDK, so the Android package has not been compiled or device-tested. The sprite atlas art is included but is not yet wired into the live particle renderer; particles are drawn procedurally to keep their simulation independent of static art.
